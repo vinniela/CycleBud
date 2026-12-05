@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Cycle Bud",
+    "slug": "cyclebud-mobile",
+    "version": "0.8.0",
+    "orientation": "portrait",
+    "scheme": "cyclebud",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ke.cyclebud.mobile"
+    },
+    "android": {
+      "package": "ke.cyclebud.mobile",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "RECEIVE_BOOT_COMPLETED",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/cyclebud-icon.png",
+        "backgroundColor": "#000000"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Cycle Bud to use your location while you are riding.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "Allow Cycle Bud to record your ride while the screen is locked."
+        }
+      ],
+      "./plugins/withRideStorageLimit.cjs",
+      "./plugins/ride-monitor/withRideMonitor.cjs",
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/branding/cyclebud-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/branding/cyclebud-icon.png"
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "973490d7-8c67-4d9b-93f3-6100eca27b86"
+      }
+    },
+    "icon": "./assets/branding/cyclebud-icon.png"
+  }
+}
