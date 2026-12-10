@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict'),h=require('./ui-harness.cjs'),Module=require('node:module')
+const old=Module._load
+const store=new Map();let prepared=0;let fail=false,opened
+Module._load=function(n,p,m){if(n==='@react-native-async-storage/async-storage')return {default:{async getItem(k){return store.get(k)??null},async setItem(k,v){store.set(k,v)},async removeItem(k){store.delete(k)}}};if(n.endsWith('/karura/KaruraGuide'))return {KaruraGuide:'KaruraGuide'};if(n.endsWith('/countyExploration'))return {getCountyMapPage:async code=>{assert.equal(code,'001');return {neighbors:[{code:'002'}]}}};if(n.endsWith('/countyAnalysis'))return {getCountyAnalysis:async()=>{if(fail)throw Error('offline');return [{code:'001',name:'Test county',visited:true,distanceKm:3.5,rideCount:2},{code:'002',name:'Other county',visited:false,distanceKm:0,rideCount:0}]}};return old.call(this,n,p,m)}
+const {ExploreScreen}=require('../src/features/explore/ExploreScreen.tsx')
+const props={userId:'owner',onPrepare(){prepared++},onCounties(){},onCounty(c){opened=c}}
+;(async()=>{
+ h.render(ExploreScreen,props);await h.settle();let tree=h.render(ExploreScreen,props)
+ assert.match(h.text(tree),/1 \/ 2 counties visited/);h.action('View Test county map').props.onPress();assert.equal(opened.code,'001')
+ assert.match(h.text(tree),/neighbor of Test county/);h.action('Northern track details').props.onPress();tree=h.render(ExploreScreen,props);assert.match(h.text(tree),/12 km · published length/);h.action('Save trail on this phone').props.onPress();await h.settle();tree=h.render(ExploreScreen,props);assert(h.action('Remove from saved trails'));assert.equal(store.get('@cyclebud/trails/v1/owner/karura-northern'),'1');h.action('Prepare Ride').props.onPress();assert.equal(prepared,1);tree=h.render(ExploreScreen,props);
+ h.action('Explore Other county').props.onPress();assert.equal(opened.code,'002');h.action('Not yet qualified').props.onPress();tree=h.render(ExploreScreen,props);assert(!h.action('View Test county map'));assert(h.action('View Other county map'));
+ h.action('Visited').props.onPress();tree=h.render(ExploreScreen,props);assert.equal(h.action('View Other county map'),undefined)
+ h.reset();fail=true;h.render(ExploreScreen,props);await h.settle();tree=h.render(ExploreScreen,props);assert.match(h.text(tree),/Progress unavailable/);assert(!h.text(tree).includes('0 /'));assert(!h.action('Explore Other county'));h.action('River Café loop details').props.onPress();tree=h.render(ExploreScreen,props);assert.match(h.text(tree),/Distance not verified/);h.action('Open forest trail map').props.onPress();tree=h.render(ExploreScreen,props);assert(h.action('Close forest guide'))
+ fail=false;h.action('Retry').props.onPress();h.render(ExploreScreen,props);await h.settle();tree=h.render(ExploreScreen,props);assert.match(h.text(tree),/1 \/ 2/)
+ h.reset();h.render(ExploreScreen,props);await h.settle();tree=h.render(ExploreScreen,props);h.action('Saved trails').props.onPress();tree=h.render(ExploreScreen,props);assert(h.action('Northern track details'));assert(!h.action('River Café loop details'))
+ h.reset();const other={...props,userId:'different'};h.render(ExploreScreen,other);await h.settle();tree=h.render(ExploreScreen,other);h.action('Saved trails').props.onPress();tree=h.render(ExploreScreen,other);assert(!h.action('Northern track details'));assert.match(h.text(tree),/No saved trails/)
+ h.reset();h.render(ExploreScreen,props);await h.settle();tree=h.render(ExploreScreen,props);h.action('Northern track details').props.onPress();tree=h.render(ExploreScreen,props);h.action('Remove from saved trails').props.onPress();await h.settle();assert.equal(store.size,0)
+ h.unmount();console.log('PASS county totals, visited filter, map navigation, unavailable totals and retry')
+})().catch(e=>{console.error(e);process.exitCode=1})

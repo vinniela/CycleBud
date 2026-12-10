@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+.env
+.env.*
+/android/
+/ios/
+/dist/
+*.jks
+*.keystore
+*.log
+docs/midday-local-checks.json

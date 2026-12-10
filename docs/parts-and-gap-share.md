@@ -1,0 +1,7 @@
+# Preview update: component positions and recording gap shares
+
+First deploy supabase/migrations/20261202000100_component_position.sql to the matching preview backend with the existing Garage component tables and save_garage_component function. Then install the new app. Do not reset the database. The migration adds nullable installation attributes and a separate atomic save operation, retaining the original operation for older clients. If the new backend operation is unavailable, the new client keeps the draft and reports the unconfirmed save. The original APK remains compatible with the new columns. No migration has been applied by packaging this source.
+
+Left/right is from the seated rider's perspective. Front/rear and left/right are independent, optional and editable; no position is inferred for existing components. Position stays with the installation when retired.
+
+The recording share is now version 5. It outputs one summary per gap longer than 15 seconds in the calculated recording windows; incomplete control evidence is marked unknown. It distinguishes the last observed states before the gap from observations within it. It does not identify other apps or infer a cause. No GPS coordinates, absolute timestamps, IDs, raw callbacks, chart data or full activity timeline are included. The ride itself and the internal recording/recovery evidence are unchanged. The graphical ride recap remains separate.

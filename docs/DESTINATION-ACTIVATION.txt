@@ -1,0 +1,23 @@
+Cycle Bud v0.8 | Destination reviewer inbox
+Prerequisite: Workshop and Suggestions already applied. Extract the destination-review-update folder beside package.json. From the project folder in CMD:
+  node destination-review-update/apply.cjs --check
+  node destination-review-update/apply.cjs
+  npm test
+The updater validates changed files before writing and backs them up. Undo with node destination-review-backup-TIMESTAMP/rollback.cjs using the printed directory. This restores source only; it does not erase submitted places or undo a hosted migration.
+
+Backend activation (not performed by the installer)
+1. Use the intended Supabase project. Apply 20261118000100_destination_suggestions.sql first if not already in migration history, then 20261118000200_destination_review.sql via the normal migration process. Do not re-run an already applied migration. Keep cyclebud_review off the API exposed-schema list.
+2. An authorized DB administrator chooses a confirmed team member's existing auth.users.id. To grant access, execute the following with that UUID substituted:
+   insert into cyclebud_review.reviewers(user_id) values ('REPLACE_WITH_VERIFIED_AUTH_USER_UUID'::uuid) on conflict do nothing;
+   Revoke with: delete from cyclebud_review.reviewers where user_id = 'REPLACE_WITH_VERIFIED_AUTH_USER_UUID'::uuid;
+   No account is enrolled by this package. A reviewer cannot decide their own suggestion. Do not put a service-role credential in the app.
+3. An older installed client can still submit, but its historical label cannot display decisions. Install/update from the new mobile source for the following UI.
+
+What riders and reviewers see
+Explore > My destination submissions retrieves the signed-in account's server records, even when the private pin was removed or submitted on another phone. Receipts on saved pins now link to current status rather than claiming Pending indefinitely. The list refreshes on entry, foreground and explicit Refresh. Offline shows unavailable. A decline includes its reason; a merge names the accepted destination. Approval is internal catalog acceptance, not public listing or certification of cycling access.
+
+Eligible accounts see Open reviewer inbox. It excludes the reviewer's own pins. Each proposal includes category, county and coordinates. Approve creates an internal accepted place. Merge lets the reviewer search/select an existing approved destination, inspect its coordinates, and confirm the link. Decline requires a rider-visible reason. Role membership is checked by the server for each reviewer request. Concurrent decisions lock the submitted row; an identical retry by its original reviewer succeeds, a conflicting decision fails. Review attribution and time are retained with the submission. Do not grant direct table-write permissions. If a response is lost, go Back to inbox and refresh before choosing a different action.
+
+Evidence
+npm test: 67/67 command groups including rendered rider and reviewer interaction tests. Additional isolated PostgreSQL test: tests/reviewer-policy.cjs runs both migrations, owner/reviewer/anonymous cases, receipt compatibility, approval, merge, decline, conflicting decisions and pagination. Reproduce outside the app dependencies with @electric-sql/pglite@0.5.16 in a temporary tools folder: set CYCLEBUD_PGLITE to the absolute path of its dist/index.cjs, then run node tests/reviewer-policy.cjs. Database tests use simulated auth identities, not live customer data.
+No public directory, public road-access claim, background push, APK, or production migration is included in this release action.

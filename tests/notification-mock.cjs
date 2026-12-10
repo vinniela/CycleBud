@@ -1,0 +1,2 @@
+const presented=new Map()
+module.exports={presented,AndroidImportance:{DEFAULT:3},setNotificationHandler(){},async setNotificationChannelAsync(){},async setNotificationCategoryAsync(){},async getPermissionsAsync(){return {granted:true}},async requestPermissionsAsync(){return {granted:true}},async scheduleNotificationAsync(request){presented.set(request.identifier,{request});return request.identifier},async getPresentedNotificationsAsync(){return [...presented.values()]},async cancelScheduledNotificationAsync(){},async dismissNotificationAsync(id){presented.delete(id)}}

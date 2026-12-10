@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript')
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f)
+const {formatDuration,postRideAnalysis}=require('../src/domain/rides/postRideAnalysis.ts')
+const {buildSpeedChartHtml}=require('../src/features/analysis/speedChartHtml.ts')
+const start=100000,point=(s,speed=2,accuracy=5)=>({timestamp:start+s*1000,speedMps:speed,accuracyM:accuracy,latitude:-1,longitude:36})
+const ride={startedAt:new Date(start).toISOString(),endedAt:new Date(start+100000).toISOString(),metrics:{distanceKm:1,durationSec:100,pausedTimeSec:10},points:[point(0,0),point(3),point(6,null),point(9),point(12,5,100),point(15),point(40),point(43),point(46)],recordingBreaks:[{pointIndex:7,reason:'pause'}]}
+const snapshot=JSON.stringify(ride),result=postRideAnalysis(ride)
+assert.deepEqual(result.segments.map(s=>s.length),[2,1,1,1,2]);assert.equal(result.segments[0][0].kmh,0)
+assert.equal(result.eligible,7);assert.equal(result.omitted,2);assert.equal(result.averageKmh,40);assert.equal(result.peak,7.2)
+assert.equal(JSON.stringify(ride),snapshot)
+assert.equal(formatDuration(4911),'1:21:51');assert.equal(formatDuration(68),'1:08');assert.equal(formatDuration(NaN),'0:00')
+const empty=postRideAnalysis({...ride,points:[],metrics:{distanceKm:0,durationSec:0,pausedTimeSec:0}})
+assert.equal(empty.peak,null);assert.equal(empty.averageKmh,null);assert.deepEqual(empty.segments,[])
+const bad=postRideAnalysis({...ride,points:[point(-1),point(101),point(0,-1),point(3,Infinity),point(6,1,null)]});assert.equal(bad.eligible,0)
+const html=buildSpeedChartHtml(result.segments,result.durationSec)
+assert(html.includes('linearGradient id="speedHeat"'));assert(html.includes('stroke="url(#speedHeat)"'));assert(html.includes('#ff6868'));assert(html.includes('#59b8ff'));
+assert(!html.includes('NaN'));assert(!html.includes('Infinity'));assert(!html.includes('<script'))
+assert.equal((html.match(/<polyline/g)||[]).length,2);assert.equal((html.match(/<circle/g)||[]).length,3)
+// Generate the exact production chart renderer with synthetic data for visual review.
+const preview=buildSpeedChartHtml([[{seconds:0,kmh:0},{seconds:30,kmh:8},{seconds:60,kmh:15},{seconds:90,kmh:12}], [{seconds:150,kmh:10},{seconds:180,kmh:22},{seconds:210,kmh:14},{seconds:240,kmh:0}]],240)
+if(process.env.CYCLEBUD_CHART_PREVIEW)fs.writeFileSync(process.env.CYCLEBUD_CHART_PREVIEW,preview)
+console.log('PASS zero/missing speed, accuracy exclusions, chart gaps, pause boundaries, empty/invalid data, time formatting, average denominator and immutable rides')

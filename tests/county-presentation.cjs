@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript')
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f)
+const {roadReferenceMessage,countySelectionMessage,countyLoadMessage}=require('../src/domain/counties/explorationPresentation.ts')
+const neighbors=[{code:'022',name:'Kiambu',boundary:{}}]
+assert.equal(countySelectionMessage('{"type":"county_selected","code":"022","name":"forged"}',neighbors).name,'Kiambu')
+for(const s of ['bad','{"type":"county_selected","code":"047"}','{"type":"other","code":"022"}','{"type":"county_selected","code":22}'])assert.equal(countySelectionMessage(s,neighbors),null)
+for(const state of ['loading','no_data','unvalidated','unavailable'])assert(!roadReferenceMessage(state).includes('%'))
+assert.match(roadReferenceMessage('no_data'),/not available/)
+assert.match(countyLoadMessage(Error('UnknownHostException')),/Connection unavailable/)
+assert.match(countyLoadMessage(Error('forbidden')),/could not be refreshed/)
+console.log('PASS known-neighbor navigation, forged payload rejection, withheld coverage, empty/unvalidated/offline status and retained-data messages')
