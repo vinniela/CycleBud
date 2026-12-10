@@ -1,0 +1,7 @@
+# Ride sync and Garage · December 2 candidate
+
+Baseline: November 18 v0.8 preview source; production backend and installed binary are not established by this package. No database migration for this change.
+
+Ride inserts a completed row using the local ride UUID, then uploads geometry and details. A timeout or failure can leave the row online before the phone acknowledges full synchronization. On a uniqueness conflict the client now reads only matching owner/ID metadata and checks bicycle (including no bike), completed status, start and end before continuing. If the read fails or metadata disagree, the ride stays locally retryable, and this attempt writes no geometry or details. Sync Queue shows the failure reason. This check does not resolve an actual conflict; it prevents silently overwriting it. It is not a replacement for database ownership constraints.
+
+Garage reads bike_activity_metrics and caches dated totals per account. It does not increment mileage on client retry. ComponentScreen independently estimates component distance using synced rides on this phone; it is not a cloud odometer. Do not add those totals together. The source package does not define the deployed mileage view. docs/mileage-inventory.sql inspects its definition, ride indexes and trigger entry points without reading ride records. Confirm the target project separately. Next: trace the view and trigger bodies, reconcile a known confirmed ride against its contribution, and determine whether partial uploads can qualify before enabling an authoritative mileage receipt or ledger.

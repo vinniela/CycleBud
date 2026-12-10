@@ -1,0 +1,31 @@
+begin;
+select set_config('d3.a',(select id::text from auth.users order by id limit 1),true);
+select set_config('d3.b',(select id::text from auth.users order by id offset 1 limit 1),true);
+select set_config('d3.bike',gen_random_uuid()::text,true);
+select set_config('d3.record',gen_random_uuid()::text,true);
+select set_config('d3.mutation',gen_random_uuid()::text,true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub',current_setting('d3.a'),true);
+insert into public.bikes(id,user_id,name,type) values(current_setting('d3.bike')::uuid,auth.uid(),'Maintenance fixture','other');
+do $$ declare payload jsonb; r jsonb; begin
+ payload:=jsonb_build_object('id',current_setting('d3.record'),'bike_id',current_setting('d3.bike'),'title','Inspect chain','status','planned');
+ r:=public.save_garage_maintenance(payload,0,current_setting('d3.mutation')::uuid);
+ if (r->>'revision')::int<>1 then raise exception 'Bad insert revision'; end if;
+ r:=public.save_garage_maintenance(payload,0,current_setting('d3.mutation')::uuid);
+ if (r->>'revision')::int<>1 or (select count(*) from public.garage_maintenance_records where id=current_setting('d3.record')::uuid)<>1 then raise exception 'Retry duplicated'; end if;
+ payload:=payload||jsonb_build_object('status','completed','work_done','Manual confirmation');
+ r:=public.save_garage_maintenance(payload,1,gen_random_uuid());
+ if (r->>'revision')::int<>2 then raise exception 'Edit failed'; end if;
+ begin perform public.save_garage_maintenance(payload,1,gen_random_uuid()); raise exception 'Stale edit accepted'; exception when serialization_failure then null; end;
+ begin perform public.save_garage_maintenance(payload||jsonb_build_object('id',gen_random_uuid(),'component_id',gen_random_uuid()),0,gen_random_uuid()); raise exception 'Foreign component accepted'; exception when foreign_key_violation then null; end;
+ begin update public.garage_maintenance_records set user_id=current_setting('d3.b')::uuid where id=current_setting('d3.record')::uuid; raise exception 'Ownership reassigned'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('d3.b'),true);
+do $$ begin
+ if exists(select 1 from public.garage_maintenance_records where id=current_setting('d3.record')::uuid) then raise exception 'Cross account data exposed'; end if;
+ begin perform public.save_garage_maintenance(jsonb_build_object('id',gen_random_uuid(),'bike_id',current_setting('d3.bike'),'title','Other','status','planned'),0,gen_random_uuid()); raise exception 'Foreign bike accepted'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ begin if has_function_privilege('anon','public.save_garage_maintenance(jsonb,bigint,uuid)','EXECUTE') then raise exception 'Anonymous write allowed'; end if; end $$;
+select 'PASS: owner checks, bike/component links, create/edit, retry, conflict, and anonymous denial; fixtures rolled back' result;
+rollback;

@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict'),ts=require('typescript'),fs=require('fs'),Module=require('module')
+const memory=new Map(),orig=Module._load
+Module._load=function(n,...a){return n==='@react-native-async-storage/async-storage'?{__esModule:true,default:{getItem:async k=>memory.get(k)??null,setItem:async(k,v)=>memory.set(k,v)}}:orig.call(this,n,...a)}
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:1,target:9}}).outputText,f)
+const {changePlace,listPlaces}=require('../src/features/explore/placeStore.ts')
+;(async()=>{const p={name:'Test stop',county:'Example',category:'Trailhead',lat:-1,lng:36};const results=await Promise.allSettled([changePlace('a',p),changePlace('a',{...p,lat:-1.0001})]);assert.deepEqual(results.map(r=>r.status),['fulfilled','rejected']);assert.deepEqual(await listPlaces('b'),[]);await assert.rejects(changePlace('a',{...p,lat:100}));assert.deepEqual(await listPlaces('a'),[p]);await changePlace('a',p,true);assert.deepEqual(await listPlaces('a'),[]);console.log('PASS private destinations: local persistence, concurrent duplicate prevention, account isolation, invalid position and removal')})().catch(e=>{console.error(e);process.exitCode=1})

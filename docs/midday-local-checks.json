@@ -1,0 +1,410 @@
+[
+  {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "seconds": 8.798,
+    "output": ""
+  },
+  {
+    "command": "node tests/background-recording.cjs",
+    "exitCode": 0,
+    "seconds": 1.418,
+    "output": "PASS denied or approximate location prevents recording\nPASS start and native failure rollback, then successful retry\nPASS sort batches, deduplicate timestamps and reject malformed points\nPASS stale screen seed cannot overwrite points on pause; late callbacks ignored\nPASS only one unfinished ride may start\nPASS resume discards cached points from before the new recording interval\nPASS background callbacks save while another app is active\nPASS storage error is visible and later GPS batches still save\nPASS background task rehydrates after JavaScript module restart\nPASS checking an already registered recorder preserves its interval and subscription\nPASS simultaneous GPS and end preserve points already queued; stop rejects later points\nPASS concurrent saves keep both index entries\nPASS sign out pauses and stops recording without deleting a ride\nPASS stationary and slow background fixes survive batches and diagnostics explain rejects\nPASS discard serializes GPS, stops native service and cannot be resurrected\nPASS discard rejects saved and foreign-owned rides; supports review and paused rides\nPASS native stop failure retains a recoverable paused ride; retry completes discard\nPASS discard marker failure preserves recovery and cleanup failure cannot reveal tombstoned ride\nPASS foreground recovery repairs lost registration once, preserves points and never restarts a healthy registration\nPASS paused monitoring isolates every point, sends one alert, restores once and stops on resume/end/disable\nPASS failed pause-monitor registration is surfaced without ending or mutating the paused ride\n21 recording checks passed\n"
+  },
+  {
+    "command": "node tests/ride-index-integrity.cjs",
+    "exitCode": 0,
+    "seconds": 0.573,
+    "output": "PASS corrupt index fails closed without overwriting the index or ride payload; valid index can recover and later writes succeed\n"
+  },
+  {
+    "command": "node tests/ride-write-recovery.cjs",
+    "exitCode": 0,
+    "seconds": 0.767,
+    "output": "PASS simulated index/payload failures, acknowledgement loss, restart/retry, existing checkpoints, cloud restore, tombstones and concurrent saves\n"
+  },
+  {
+    "command": "node tests/native-permissions.cjs",
+    "exitCode": 0,
+    "seconds": 0.98,
+    "output": "PASS native permission ACCESS_FINE_LOCATION\nPASS native permission ACCESS_BACKGROUND_LOCATION\nPASS native permission FOREGROUND_SERVICE\nPASS native permission FOREGROUND_SERVICE_LOCATION\nPASS native permission RECEIVE_BOOT_COMPLETED\nPASS native permission POST_NOTIFICATIONS\nPASS storage permissions blocked, automatic backup disabled, preview identity/profile and storage limit preserved\nPASS bundled square PNG logo/icon, adaptive icon, black splash theme and generated splash drawable reference\nGenerated Android permission checks passed. Installed APK still requires device testing.\n"
+  },
+  {
+    "command": "node tests/startup-branding.cjs",
+    "exitCode": 0,
+    "seconds": 0.731,
+    "output": "PASS local bundled logo during pending session; signed-out startup exits directly without creating a ride\nPASS signed-in startup uses the existing navigator and recovery lookup without automatic recording\nPASS rejected session initialization exits the loader and reports only the existing generic startup error\nPASS unmount during initialization cannot update state or create a ride\n"
+  },
+  {
+    "command": "node tests/route-map.cjs",
+    "exitCode": 0,
+    "seconds": 0.592,
+    "output": "PASS empty/single-point routes, gap separation, invalid/duplicate points, immutable input and bundled map HTML\nPASS short pauses, restart boundaries, open pause, duplicate boundaries, legacy unknown gaps and continuous distance exclusion\n"
+  },
+  {
+    "command": "node tests/recording-safeguards.cjs",
+    "exitCode": 0,
+    "seconds": 0.556,
+    "output": "PASS first fix, stale threshold, missing registration, new session, paused and saved states\nPASS Android 13+ grant/deny/blocked requests, older Android/iOS guards and readiness checks\n"
+  },
+  {
+    "command": "node tests/ride-timing.cjs",
+    "exitCode": 0,
+    "seconds": 0.526,
+    "output": "PASS advancing without GPS, foreground catch-up, paused/unpaused split, resume, ended freeze and shared persisted timing\n"
+  },
+  {
+    "command": "node tests/distance-speed.cjs",
+    "exitCode": 0,
+    "seconds": 0.607,
+    "output": "PASS segmented/legacy distance, pause/restart/gap exclusion, repeated traversal, isolated points and speed validity/freshness\n"
+  },
+  {
+    "command": "node tests/route-quality.cjs",
+    "exitCode": 0,
+    "seconds": 0.576,
+    "output": "PASS high-speed review signal without mutation; gap/pause/restart/invalid boundaries; filtered peak differs from stored maximum\n"
+  },
+  {
+    "command": "node tests/post-ride-quality-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.888,
+    "output": "PASS route quality warning appears only on high implied-speed segments; explains filtered peak and preserves review\n"
+  },
+  {
+    "command": "node tests/ride-sync.cjs",
+    "exitCode": 0,
+    "seconds": 1.137,
+    "output": "PASS RPC selection, missing backend/no fallback, verification failure/mismatch, duplicate-safe retry, payload, synced no-op and ownership\n"
+  },
+  {
+    "command": "node tests/garage.cjs",
+    "exitCode": 0,
+    "seconds": 1.043,
+    "output": "PASS validation and stable-ID retry after an uncertain save\nPASS cache and save account isolation, including corrupt cached profiles\nPASS rename preserves ride snapshot and rides without a bicycle stay unassigned\nPASS server totals are cached with a confirmation time\nPASS failed totals preserve new online bicycle profiles and never invent zero for a new bicycle\nPASS fully offline refresh retains dated totals and usable cached bicycles\nPASS profile failure does not discard a successful mileage response\nPASS foreign, negative, null, fractional-count and duplicate totals cannot replace confirmed evidence\nPASS corrupt or foreign metric snapshots leave bicycles usable; concurrent bike cache writes preserve both entries\nPASS cache write failure keeps confirmed online results and a later refresh recovers\nPASS an older in-flight refresh cannot erase a newer saved bicycle from the offline cache\nPASS ignored aborts still release read/save operations at deadline; late response cannot overwrite confirmed cache\nPASS confirmed zero is distinct from missing totals and snapshots are scoped to the account\nPASS optional profile fields trim/clear correctly; invalid dates and oversized inputs fail before upload\nPASS retirement retry is idempotent; active selection excludes archived bikes while history remains; profile editing cannot reactivate\nPASS restore works; known retirement survives failed cache in-process and persisted retirement survives module restart without changing mileage\n16 Garage checks passed\n"
+  },
+  {
+    "command": "node tests/component-service.cjs",
+    "exitCode": 0,
+    "seconds": 0.834,
+    "output": "PASS component validation, stable-ID retry, offline cache isolation, removal retry and replacement history\n"
+  },
+  {
+    "command": "node tests/maintenance-store.cjs",
+    "exitCode": 0,
+    "seconds": 0.765,
+    "output": "PASS offline persistence, restart, ordered edits, uncertain response retry and account isolation\nPASS one conflict does not prevent another record syncing and pending data remains\nPASS storage failures and corrupt data cannot silently overwrite existing records\nPASS local saves remain available while refresh waits and are preserved by the merge\nPASS conflicting local and remote versions survive refresh and retry with clear guidance\nPASS stale review cannot replace either version; reviewed edit syncs once\n"
+  },
+  {
+    "command": "node tests/maintenance-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.752,
+    "output": "PASS maintenance empty, explicit completion, save failure, local state, sync and Back flow\n"
+  },
+  {
+    "command": "node tests/guided-sessions.cjs",
+    "exitCode": 0,
+    "seconds": 0.636,
+    "output": "PASS versioned guided drafts persist across restart, remain account-scoped and reject invalid progress or failed writes\n"
+  },
+  {
+    "command": "node tests/component-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.727,
+    "output": "PASS component empty, add, failed retry, unknown usage, removal and Back flow\n"
+  },
+  {
+    "command": "node tests/component-usage.cjs",
+    "exitCode": 0,
+    "seconds": 0.538,
+    "output": "PASS component usage preserves unknown and rejects incomparable readings\n"
+  },
+  {
+    "command": "node tests/recording-diagnostics.cjs",
+    "exitCode": 0,
+    "seconds": 0.712,
+    "output": "PASS bounded callback history, durable counts, pause/gap distinction and report excludes route coordinates/account identity\nPASS actual build version and bounded interruption evidence\nPASS leading/internal/trailing loss, empty recording intervals and explicit pause exclusion\n"
+  },
+  {
+    "command": "node tests/post-ride-analysis.cjs",
+    "exitCode": 0,
+    "seconds": 0.544,
+    "output": "PASS zero/missing speed, accuracy exclusions, chart gaps, pause boundaries, empty/invalid data, time formatting, average denominator and immutable rides\n"
+  },
+  {
+    "command": "node tests/activity-summary.cjs",
+    "exitCode": 0,
+    "seconds": 0.463,
+    "output": "PASS local calendar periods, Monday boundary, leap day, future/foreign/unsaved exclusions, duplicate IDs, invalid distances and empty state\n"
+  },
+  {
+    "command": "node tests/activity-history-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.587,
+    "output": "PASS activity period controls, account-filtered history, cloud-only disclosure, and unavailable refresh state\n"
+  },
+  {
+    "command": "node tests/ride-auto-start.cjs",
+    "exitCode": 0,
+    "seconds": 0.719,
+    "output": "PASS entering/mounting/foreground/settings/bicycle actions never start; GPS permission is distinct from a fresh fix\nPASS explicit Start uses existing controller once; same bicycle/ID survives pause, resume, finish and review/save hand-offs\nPASS end failure cannot save; failed finalization retains same ride and retry saves without re-ending; duplicate confirmation is blocked\nPASS denied permissions leave ready/retry available; leaving during permission wait cannot start or update an unmounted screen\nPASS no-bicycle start is supported; recovery does not auto-resume and Back does not finish recording\nPASS disabled location, denied/approximate/background permissions, notification denial and check failure are reported without claiming GPS readiness\n"
+  },
+  {
+    "command": "node tests/rider-preferences.cjs",
+    "exitCode": 0,
+    "seconds": 0.482,
+    "output": "PASS account isolation, first-use defaults, remembered toggle, serialized preference changes, corrupt data and failed-write recovery\n"
+  },
+  {
+    "command": "node tests/midday-navigation.cjs",
+    "exitCode": 0,
+    "seconds": 0.569,
+    "output": "PASS intentional ready entry before setup, settings return, bicycle selection/cancel/no-bike, duplicate selection guard, Home county return and unfinished ride protection\n"
+  },
+  {
+    "command": "node tests/county-analysis.cjs",
+    "exitCode": 0,
+    "seconds": 0.436,
+    "output": "PASS county ledger: short segments accumulate, distinct rides deduplicate, incomplete/foreign/missing geometry excluded, Passport remains separate, empty county stays zero, reduced server page size is handled, network/auth errors reject totals\n"
+  },
+  {
+    "command": "node tests/evening-navigation.cjs",
+    "exitCode": 0,
+    "seconds": 0.656,
+    "output": "PASS sync timeout releases UI controls, active Back leaves recording untouched, discard cancel does nothing, confirmed discard is guarded while busy, review Back warns, map Back returns to summary, Finish requires confirmation\n"
+  },
+  {
+    "command": "node tests/offline-sync.cjs",
+    "exitCode": 0,
+    "seconds": 0.777,
+    "output": "PASS offline auth/upload/RPC/verification deadlines, abort signals, preserved points, late-response fencing, duplicate tap lock, reconnect retry, confirmed-offline queue pause, interrupted-sync recovery and missing-local protection\n"
+  },
+  {
+    "command": "node tests/cloud-restore.cjs",
+    "exitCode": 0,
+    "seconds": 0.685,
+    "output": "PASS full/summary restore, original speeds/altitude/breaks, ownership, malformed/mismatched backups, insert-only protection, discard tombstones, index-write recovery, pagination, duplicates, older detail backup, cancellation, offline retry and retained progress\n"
+  },
+  {
+    "command": "node tests/elevation-speed-map.cjs",
+    "exitCode": 0,
+    "seconds": 0.651,
+    "output": "PASS missing/flat/hill elevation, accuracy exclusion, spike rejection, no climbing across pause/gap, speed eligibility parity, missing-speed breaks, relative palette and finite HTML\n"
+  },
+  {
+    "command": "node tests/garage-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.659,
+    "output": "PASS cached totals have a date; failed refresh retains totals and releases controls\nPASS editing Back preserves draft, uncertain save retains stable draft ID and new bike has unavailable totals\nPASS primary preference changes only after persistence succeeds\nPASS retirement confirmation/error/restore retain mileage; archived list and nested Back behave correctly\nPASS cached bike can start offline during refresh, double selection starts once and late response cannot update an unmounted screen\nPASS pending refresh does not set state after leaving Garage\n"
+  },
+  {
+    "command": "node tests/bulk-sync.cjs",
+    "exitCode": 0,
+    "seconds": 0.58,
+    "output": "PASS one failed ride does not stop later rides; progress, retained points, per-ride reason and duplicate-safe failed-only retry\nPASS confirmed offline skips uploads without marking untouched rides failed; reconnect retries\nPASS observed connection loss during a failed attempt preserves the unattempted queue\nPASS a timeout alone is not classified offline; next ride succeeds and late response stays fenced\nPASS one local checkpoint failure remains isolated from the next saved ride\nPASS duplicate bulk taps share one batch; cancellation completes the current ride and preserves the rest\nPASS account isolation, observer failure isolation and immutable snapshot copies\nPASS candidate-load failure releases the batch lock for a later retry\n"
+  },
+  {
+    "command": "node tests/mvp-navigation.cjs",
+    "exitCode": 0,
+    "seconds": 0.555,
+    "output": "PASS Profile hierarchy, history/map origins, unavailable areas, sync detail/settings return, primary central Ride, double-tap guard, storage failure and stale async entry protection\n"
+  },
+  {
+    "command": "node tests/day1-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.848,
+    "output": "PASS Home primary flow, sync entry, per-ride change preserves preferences and existing ride replaces new-start action\nPASS Profile pauses recording before sign-out and prevents account change during a running batch\nPASS sync per-ride errors, progress, safe-stop request, browsing does not cancel and storage-read retry recovers\nPASS five labelled tab targets, selected state, central Ride action and honest unavailable-area labels\n"
+  },
+  {
+    "command": "node tests/ride-ready.cjs",
+    "exitCode": 0,
+    "seconds": 0.781,
+    "output": "PASS entering/mounting/foreground/settings/bicycle actions never start; GPS permission is distinct from a fresh fix\nPASS explicit Start uses existing controller once; same bicycle/ID survives pause, resume, finish and review/save hand-offs\nPASS end failure cannot save; failed finalization retains same ride and retry saves without re-ending; duplicate confirmation is blocked\nPASS denied permissions leave ready/retry available; leaving during permission wait cannot start or update an unmounted screen\nPASS no-bicycle start is supported; recovery does not auto-resume and Back does not finish recording\nPASS disabled location, denied/approximate/background permissions, notification denial and check failure are reported without claiming GPS readiness\n"
+  },
+  {
+    "command": "node tests/diagnostic-journal.cjs",
+    "exitCode": 0,
+    "seconds": 0.721,
+    "output": "PASS bounded journal, slow callback retention, failed write recovery, module restart and partial health snapshots\n"
+  },
+  {
+    "command": "node tests/active-restoration.cjs",
+    "exitCode": 0,
+    "seconds": 0.771,
+    "output": "PASS cold restoration, foreground preserves deliberate browsing, Ride reopens same active/paused ID without autostart, foreign-account isolation and sign-out\n"
+  },
+  {
+    "command": "node tests/chart-integrity.cjs",
+    "exitCode": 0,
+    "seconds": 0.83,
+    "output": "PASS continuous/batched data, pause/restart reasons, inaccurate exclusions, timestamp alignment, out-of-order altitude rejection and real gaps\n"
+  },
+  {
+    "command": "node tests/pause-movement.cjs",
+    "exitCode": 0,
+    "seconds": 0.768,
+    "output": "PASS stationary drift, sustained movement, once/1/2/5-minute repeats, isolated jumps, poor accuracy, stopping, invalid time, long gaps and disablement\n"
+  },
+  {
+    "command": "node tests/county-map-state.cjs",
+    "exitCode": 0,
+    "seconds": 0.834,
+    "output": "PASS county summary, loading/empty/pagination states, neighbor selection, forged message rejection, road-check failure isolation and map/path retention after failed refresh\n"
+  },
+  {
+    "command": "node tests/county-map-drawing.cjs",
+    "exitCode": 0,
+    "seconds": 0.849,
+    "output": "PASS selected-county framing, explicit context fit, safe neighbor click payload, recorded traces, no-ride and missing-boundary states, no street tiles\n"
+  },
+  {
+    "command": "node tests/county-presentation.cjs",
+    "exitCode": 0,
+    "seconds": 0.527,
+    "output": "PASS known-neighbor navigation, forged payload rejection, withheld coverage, empty/unvalidated/offline status and retained-data messages\n"
+  },
+  {
+    "command": "node tests/route-arrows.cjs",
+    "exitCode": 0,
+    "seconds": 0.586,
+    "output": "PASS actual overlay geometry: forward/reverse/north, turns/loop, out-and-back, short/long routes, zoom density, transformed coordinates, noisy fixes and no arrows across gaps\n"
+  },
+  {
+    "command": "node tests/exploration-prototype.cjs",
+    "exitCode": 0,
+    "seconds": 0.891,
+    "output": "PASS isolated prototype: partial/overlap/reverse union, repeat replacement, ambiguous/unmatched withholding, invalid ranges, version isolation, null denominators and no ride mutation\n"
+  },
+  {
+    "command": "node tests/engine-receipts.cjs",
+    "exitCode": 0,
+    "seconds": 0.962,
+    "output": "PASS file-backed SQLite receipt survives reopen; failed checkpoint and failed ack retry once; malformed, stale, out-of-order, duplicate and wrong-owner handling\nPASS 5/10/20 health escalation, recovery, storage error, missing service/provider, sequence gap, incomplete interval evidence and export privacy\n"
+  },
+  {
+    "command": "node tests/engine-native-hook.cjs",
+    "exitCode": 0,
+    "seconds": 0.252,
+    "output": "PASS one native consumer hook before Expo deferral; second application idempotent; unknown Expo source refused; native watchdog and receipt bridge wired\n"
+  },
+  {
+    "command": "node tests/field-home.cjs",
+    "exitCode": 0,
+    "seconds": 1.079,
+    "output": "PASS owner-specific weekly distance, de-duplication, Monday boundary, stale GPS independent from internet, same active/paused ID, first-ride empty and fail-closed restore\n"
+  },
+  {
+    "command": "node tests/release-readiness.cjs",
+    "exitCode": 0,
+    "seconds": 0.511,
+    "output": "PASS held failed ride remains in storage and can rejoin bulk sync; foreign owner rejected\nPASS offline owner fallback, authoritative signout race and no cached account; component mileage counts eligible ride once within tracking period\n"
+  },
+  {
+    "command": "node tests/kotlin-router.cjs",
+    "exitCode": 0,
+    "seconds": 0.455,
+    "output": "PASS actual Android router: new/native/legacy ownership, stale screen seeds, overlap prevention, foreign owner and sign-out ordering\n"
+  },
+  {
+    "command": "node tests/kotlin-integration.cjs",
+    "exitCode": 0,
+    "seconds": 0.986,
+    "output": "PASS new Kotlin ride preserves identity, owner and bicycle\nPASS native points survive projection failure and import exactly once\nPASS foreign account cannot read or command another ride\nPASS one unfinished owner prevents another start\nPASS pause/resume boundaries preserve points and exclude pause span\nPASS interrupted acknowledgement retains command across JS recreation\nPASS end imports all points before review and existing save enables sync\nPASS reading saved native rides never overwrites synced app state\nPASS native controls distinguish deliberate pause from missing GPS coverage\nPASS start another ride without process restart\nPASS discard tombstone prevents native projection resurrection\nPASS discard cleanup retries after tombstone and module restart; foreign owner rejected\nPASS Expo registration blocks a second native request\nPASS known pre-dispatch rejection unlocks retry without losing metadata\nPASS sign out pauses and projects native recording\nPASS missing native sequence is rejected without advancing projection\nPASS large native backlog survives multiple pages and finalizes without duplicate points\nPASS empty cleanup checks native storage, ownership, terminal state and synced protection\n18 Kotlin integration checks passed (mock bridge; not Android device verification).\n"
+  },
+  {
+    "command": "node tests/explore-dashboard.cjs",
+    "exitCode": 0,
+    "seconds": 0.585,
+    "output": "PASS county totals, visited filter, map navigation, unavailable totals and retry\n"
+  },
+  {
+    "command": "node tests/calendar.cjs",
+    "exitCode": 0,
+    "seconds": 0.735,
+    "output": "PASS calendar weekday alignment, leap years, malformed dates, selection, future-date rules, disabled state and clearing\n"
+  },
+  {
+    "command": "node tests/county-map-controls.cjs",
+    "exitCode": 0,
+    "seconds": 0.649,
+    "output": "PASS map ride selection, path click, layer toggles, focus bounds and preservation of separated GPS segments\n"
+  },
+  {
+    "command": "node tests/ride-experience-update.cjs",
+    "exitCode": 0,
+    "seconds": 0.835,
+    "output": "PASS native camera evidence, unavailable evidence, privacy defaults, split routes, elevation estimates, immutable rides and script escaping\n"
+  },
+  {
+    "command": "node tests/profile-drafts.cjs",
+    "exitCode": 0,
+    "seconds": 0.63,
+    "output": "PASS profile normalization, owner-isolated drafts, offline preservation, username conflict, lost-ack retry reconciliation and storage failure\n"
+  },
+  {
+    "command": "node tests/empty-ride-cleanup.cjs",
+    "exitCode": 0,
+    "seconds": 0.864,
+    "output": "PASS empty cleanup blocks foreign, nonempty, synced, concurrent sync, offline cloud uncertainty and existing cloud records; delegates native verification\n"
+  },
+  {
+    "command": "node tests/navigation-preview.cjs",
+    "exitCode": 0,
+    "seconds": 0.677,
+    "output": "PASS token/route validation, explicit map opt-in, current-fix guard, duplicate request lock, stale response fencing, offline/timeout recovery, background cancellation, no recorder mutation and missing-token fallback (mocked provider)\n"
+  },
+  {
+    "command": "node tests/ride-cockpit.cjs",
+    "exitCode": 0,
+    "seconds": 0.592,
+    "output": "PASS cockpit uses recording health evidence, suppresses speed while degraded/paused/recovering, preserves unavailable elevation and labels elapsed/paused time\n"
+  },
+  {
+    "command": "node tests/offline-auth-recovery.cjs",
+    "exitCode": 0,
+    "seconds": 0.542,
+    "output": "PASS null initialization, cached restoration, explicit signout, account switch, missing cache, storage failure and unmount races\n"
+  },
+  {
+    "command": "node tests/garage-drafts.cjs",
+    "exitCode": 0,
+    "seconds": 0.586,
+    "output": "PASS restart recovery, account/bicycle isolation, multiple drafts, incomplete forms, failed-write preservation, revision-safe clearing and corrupt-data protection\n"
+  },
+  {
+    "command": "node tests/garage-draft-recovery.cjs",
+    "exitCode": 0,
+    "seconds": 0.528,
+    "output": "PASS hook restores a prompt instead of opening editor, confirms local writes, blocks Back after write failure, keeps on Back, isolates accounts, discards and ignores unmount results\n"
+  },
+  {
+    "command": "node tests/private-places.cjs",
+    "exitCode": 0,
+    "seconds": 0.461,
+    "output": "PASS private destinations: local persistence, concurrent duplicate prevention, account isolation, invalid position and removal\n"
+  },
+  {
+    "command": "node tests/suggest-place.cjs",
+    "exitCode": 0,
+    "seconds": 0.497,
+    "output": "PASS explicit preview, offline refusal, lost acknowledgement, double tap, owner-isolated durable receipts and failed receipt cache\n"
+  },
+  {
+    "command": "node tests/workshop-journey.cjs",
+    "exitCode": 0,
+    "seconds": 0.772,
+    "output": "PASS Workshop priority, status boundaries, ownership, exact record selection and unavailable cache\n"
+  },
+  {
+    "command": "node tests/destination-review-ui.cjs",
+    "exitCode": 0,
+    "seconds": 0.49,
+    "output": "PASS rider statuses, reviewer access, stale offline data removed, explicit approval, required decline reason, double-tap guard and approved-target merge\n"
+  },
+  {
+    "command": "node tests/home-dashboard.cjs",
+    "exitCode": 0,
+    "seconds": 0.757,
+    "output": "PASS Home Garage failure isolation, four latest starts, owner filter, chart toggle, equal cutoff and unavailable comparison\n"
+  }
+]

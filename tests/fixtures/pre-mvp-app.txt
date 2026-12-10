@@ -1,0 +1,185 @@
+// County phase 1 navigation
+import type { CountyAnalysis } from './src/services/passport/countyAnalysis'
+import * as Notifications from 'expo-notifications'
+import { loadLocalRide } from './src/services/rides/localRideStore'
+import { CountyMapScreen } from './src/features/counties/CountyMapScreen'
+import { CloudRidesScreen } from './src/features/cloud/CloudRidesScreen'
+import { CountyAnalysisScreen } from './src/features/counties/CountyAnalysisScreen'
+import { RecordingSettings } from './src/features/settings/RecordingSettings'
+import type { Bike } from './src/services/garage/garage'
+import { loadRiderPreferences } from './src/services/garage/riderPreferences'
+import './src/services/location/backgroundRideLocation'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native'
+import { Observe, ObserveRoot, useObserve } from 'expo-observe'
+import type { Session } from '@supabase/supabase-js'
+import { GarageScreen } from './src/features/garage/GarageScreen'
+import { createLocalRide } from './src/domain/rides/factory'
+import type { LocalRide } from './src/domain/rides/types'
+import { AuthScreen } from './src/features/auth/AuthScreen'
+import { RideHistoryScreen } from './src/features/history/RideHistoryScreen'
+import { HomeScreen } from './src/features/home/HomeScreen'
+import { RideScreen } from './src/features/ride/RideScreen'
+import { findRecoverableRide } from './src/services/rides/localRideStore'
+import { getInitialSession, subscribeToAuth } from './src/services/auth/auth'
+
+type AppView =
+  | { name: 'settings'; firstUse: boolean; startAfterSetup?: boolean; bike?: Bike | null; returnRide?: LocalRide; returnTo?: 'home' | 'history'; returnToGarage?: boolean }
+  | { name: 'home' }
+  | { name: 'counties' }
+  | { name: 'cloud' }
+  | { name: 'countyMap'; code: string; countyName: string; summaries?: CountyAnalysis[]; summaryAsOf?: string }
+  | { name: 'history' }
+  | { name: 'garage'; choosing: boolean }
+  | { name: 'ride'; initialRide: LocalRide | null; returnTo?: 'home' | 'history'; autoStart?: boolean }
+
+function CycleBudApp() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
+  const [view, setView] = useState<AppView>({ name: 'home' })
+  const { markInteractive } = useObserve()
+
+  // The committed login/home screen is usable after session initialization.
+  // Home status checks run independently and do not block its controls.
+  useEffect(() => {
+    if (ready) markInteractive()
+  }, [ready, markInteractive])
+
+  useEffect(() => {
+    let mounted = true
+
+    getInitialSession()
+      .then(next => {
+        if (mounted) setSession(next)
+      })
+      .catch(() => {
+        // Do not dispatch auth payloads, user identifiers, or backend messages.
+        Observe.reportError(new Error('Startup session initialization failed'))
+      })
+      .finally(() => {
+        if (mounted) setReady(true)
+      })
+
+    const unsubscribe = subscribeToAuth((_event, next) => {
+      setSession(next)
+      if (!next) setView({ name: 'home' })
+    })
+
+    return () => {
+      mounted = false
+      unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!session) return
+    let alive = true, sequence = 0
+    const restore = async () => {
+      const ticket = ++sequence
+      try {
+        const ride = await findRecoverableRide(session.user.id)
+        if (alive && ticket === sequence && ride && ['active', 'paused'].includes(ride.lifecycle)) {
+          setView(current => current.name === 'ride' && current.initialRide?.id === ride.id ? current : { name: 'ride', initialRide: ride })
+        }
+      } catch { /* Leave navigation usable; Home still exposes recovery errors. */ }
+    }
+    void restore()
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') void restore() })
+    return () => { alive = false; sequence++; sub.remove() }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if(!session)return
+    let alive=true
+    const openReminder=async (response:Notifications.NotificationResponse|null)=>{
+      const data=response?.notification.request.content.data
+      if(data?.kind!=='pause_reminder'||typeof data.rideId!=='string')return
+      try {
+        const ride=await loadLocalRide(data.rideId)
+        if(alive&&ride?.userId===session.user.id&&ride.lifecycle==='paused'&&data.episode===`${ride.id}:${ride.pauseStartedAt}`)setView({name:'ride',initialRide:ride})
+      } finally { await Notifications.clearLastNotificationResponseAsync() }
+    }
+    void Notifications.getLastNotificationResponseAsync().then(openReminder).catch(()=>undefined)
+    const listener=Notifications.addNotificationResponseReceivedListener(response=>{void openReminder(response).catch(()=>undefined)})
+    return ()=>{alive=false;listener.remove()}
+  },[session?.user.id])
+
+  if (!ready) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator />
+      </View>
+    )
+  }
+
+  if (!session) return <AuthScreen />
+
+  const launch = (bike: Bike | null) => setView({name:'ride',autoStart:true,initialRide:createLocalRide({userId:session.user.id,bikeId:bike?.id,bikeName:bike?.name})})
+  if(view.name==='settings')return <RecordingSettings key={session.user.id} userId={session.user.id} firstUse={view.firstUse}
+    onClose={()=>setView(view.returnRide?{name:'ride',initialRide:view.returnRide,returnTo:view.returnTo}:view.returnToGarage?{name:'garage',choosing:true}:{name:'home'})}
+    onComplete={()=>{if(view.firstUse){if(view.startAfterSetup)launch(view.bike??null);else setView({name:'garage',choosing:true})}else setView(view.returnRide?{name:'ride',initialRide:view.returnRide,returnTo:view.returnTo}:{name:'home'})}} />
+
+  if (view.name === 'cloud') return <CloudRidesScreen key={session.user.id} userId={session.user.id} onClose={()=>setView({name:'history'})} />
+  if (view.name === 'countyMap') return <CountyMapScreen key={session.user.id+view.code} code={view.code} name={view.countyName} summary={view.summaries?.find(c=>c.code===view.code)} summaryAsOf={view.summaryAsOf} onSelectCounty={(code,countyName)=>setView({name:'countyMap',code,countyName,summaries:view.summaries,summaryAsOf:view.summaryAsOf})} onClose={()=>setView({name:'counties'})}/>
+  if (view.name === 'counties') return <CountyAnalysisScreen key={session.user.id} userId={session.user.id} onOpenCounty={(code,countyName,summaries,summaryAsOf)=>setView({name:'countyMap',code,countyName,summaries,summaryAsOf})} onClose={()=>setView({name:'home'})} />
+
+  if (view.name === 'garage') {
+    return <GarageScreen key={session.user.id} userId={session.user.id} choosing={view.choosing}
+      onClose={() => setView({ name: 'home' })}
+      onChoose={bike => {void loadRiderPreferences(session.user.id).then(p=>{if(p.setupReviewed)launch(bike);else setView({name:'settings',firstUse:true,startAfterSetup:true,bike,returnToGarage:true})}).catch(()=>setView({name:'settings',firstUse:true,startAfterSetup:true,bike,returnToGarage:true}))}} />
+  }
+
+  if (view.name === 'history') {
+    return <RideHistoryScreen key={session.user.id} userId={session.user.id} onOpenCloud={()=>setView({name:'cloud'})}
+      onOpenRide={ride => setView({ name: 'ride', initialRide: ride, returnTo: 'history' })}
+      onClose={() => setView({ name: 'home' })} />
+  }
+
+  if (view.name === 'ride') {
+    return (
+      <RideScreen
+        session={session}
+        onOpenSettings={ride=>setView({name:'settings',firstUse:false,returnRide:ride,returnTo:view.returnTo})}
+        autoStart={view.autoStart ?? false}
+        initialRide={view.initialRide}
+        onClose={() => setView(view.returnTo === 'history' ? { name: 'history' } : { name: 'home' })}
+        closeLabel={view.returnTo === 'history' ? 'Back to Ride History' : 'Back to Home'}
+      />
+    )
+  }
+
+  return (
+    <HomeScreen
+      key={session.user.id}
+      session={session}
+      onOpenCounties={()=>setView({name:'counties'})}
+      onOpenHistory={() => setView({ name: 'history' })}
+      onStartRide={(bike,reviewed)=>{if(!reviewed)setView({name:'settings',firstUse:true,startAfterSetup:!!bike,bike});else if(bike)launch(bike);else setView({name:'garage',choosing:true})}}
+      onChangeBike={()=>setView({name:'garage',choosing:true})}
+      onOpenSettings={()=>setView({name:'settings',firstUse:false})}
+      onOpenGarage={() => setView({ name: 'garage', choosing: false })}
+      onRecoverRide={ride => setView({ name: 'ride', initialRide: ride })}
+    />
+  )
+}
+
+function StartupErrorFallback() {
+  return (
+    <View style={styles.loading}>
+      <Text>Cycle Bud could not display this screen. Close and reopen the app.</Text>
+      <Text>If a ride was active, check its recording status after reopening.</Text>
+    </View>
+  )
+}
+
+export default function App() {
+  return (
+    <ObserveRoot errorBoundaryFallback={<StartupErrorFallback />}>
+      <CycleBudApp />
+    </ObserveRoot>
+  )
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center' }
+})
