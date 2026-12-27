@@ -3,6 +3,12 @@ package ke.cyclebud.ridelab
 /** Pure policy. Acquisition and SQL are deliberately outside this class. */
 object RidePolicy {
   val actions = setOf("start", "pause", "resume", "end", "recover")
+
+  fun shouldRecoverSubscription(state:String?, running:Boolean, registered:Boolean,
+    providerAvailable:Boolean, storageFailed:Boolean, backlogEmpty:Boolean, permissionGranted:Boolean,
+    foreground:Boolean, callbackAgeMs:Long, staleAfterMs:Long, cooldownReady:Boolean):Boolean =
+    state=="ACTIVE" && running && registered && providerAvailable && !storageFailed && backlogEmpty &&
+      permissionGranted && foreground && callbackAgeMs>=staleAfterMs && cooldownReady
   fun transition(state: String?, action: String): String = when (action) {
     "start" -> { check(state == null) { "A session already exists; recover or finish it." }; "ACTIVE" }
     "pause" -> { check(state in listOf("ACTIVE", "PAUSED")); "PAUSED" }

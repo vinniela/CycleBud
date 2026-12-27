@@ -15,6 +15,7 @@ object RideRuntime {
   @Volatile var workerHeartbeat=SystemClock.elapsedRealtime()
   @Volatile var running=false
   @Volatile var registered=false
+  @Volatile var requestRegisteredElapsed=0L
   @Volatile var providerAvailable=true
   @Volatile var storageFailed=false
   @Volatile var lastCallbackAt=0L
