@@ -27,7 +27,34 @@ class RideService:Service() {
   private data class Batch(val ride:String,val interval:Long,val locations:List<Location>,val received:Long)
   private val backlog=ArrayDeque<Batch>()
   private var lastHealth=""
+  private var nextSubscriptionRecovery=0L
+  private var recoveryInProgress=false
+  private val callbackStaleAfterMs=20000L
+  private val recoveryCooldownMs=60000L
+  private var availability="unknown"
   private var foreground=false
+  private fun watchSubscription(session:RideStore.Session,enabled:Boolean){
+    if(session.state!="ACTIVE" || !RideRuntime.running || !enabled)return
+    val now=SystemClock.elapsedRealtime()
+    val callbackAge=if(RideRuntime.lastCallbackElapsed>0L) now-RideRuntime.lastCallbackElapsed
+      else if(RideRuntime.requestRegisteredElapsed>0L) now-RideRuntime.requestRegisteredElapsed else 0L
+    val permission=checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+    val eligible=RidePolicy.shouldRecoverSubscription(session.state,RideRuntime.running,RideRuntime.registered,
+      availability=="true",RideRuntime.storageFailed,backlog.isEmpty(),permission,foreground,
+      callbackAge,callbackStaleAfterMs,now>=nextSubscriptionRecovery && !recoveryInProgress)
+    if(!eligible)return
+    recoveryInProgress=true;nextSubscriptionRecovery=now+recoveryCooldownMs
+    try{
+      store.event(session.id,"subscription_recovery_requested","callbackAgeMs=$callbackAge cooldownMs=$recoveryCooldownMs")
+      detach()
+      store.event(session.id,"subscription_recovery_removed")
+      attach(session)
+      store.event(session.id,"subscription_recovery_registered")
+    }catch(e:Exception){
+      try{store.event(session.id,"subscription_recovery_failed",e.javaClass.simpleName)}catch(_:Exception){}
+      fail(e)
+    }finally{recoveryInProgress=false}
+  }
   private var lastLocked:Boolean?=null
   @Volatile private var healthQueued=false
   override fun onBind(intent:Intent?) = null
@@ -87,9 +114,13 @@ class RideService:Service() {
     detach() // No replacement request until old removal is confirmed.
     val ticket=++generation
     val cb=object:LocationCallback(){
-      override fun onLocationAvailability(value:LocationAvailability){if(ticket==generation){RideRuntime.providerAvailable=value.isLocationAvailable;try{store.event(s.id,"provider_availability",value.isLocationAvailable.toString())}catch(e:Exception){fail(e)}}}
+      override fun onLocationAvailability(value:LocationAvailability){if(ticket==generation){availability=value.isLocationAvailable.toString();RideRuntime.providerAvailable=value.isLocationAvailable;try{store.event(s.id,"provider_availability",value.isLocationAvailable.toString())}catch(e:Exception){fail(e)}}}
       override fun onLocationResult(result:LocationResult){
-        val at=System.currentTimeMillis();RideRuntime.lastCallbackAt=at;RideRuntime.lastCallbackElapsed=SystemClock.elapsedRealtime()
+        val at=System.currentTimeMillis()
+        val callbackElapsed=SystemClock.elapsedRealtime()
+        val firstCallback=RideRuntime.lastCallbackElapsed==0L || RideRuntime.lastCallbackElapsed<RideRuntime.requestRegisteredElapsed
+        RideRuntime.lastCallbackAt=at;RideRuntime.lastCallbackElapsed=callbackElapsed
+        if(firstCallback)try{store.event(s.id,"subscription_callback_resumed")}catch(e:Exception){fail(e)}
         if(ticket!=generation){try{store.event(s.id,"late_callback_discarded","Obsolete request generation")}catch(e:Exception){fail(e)};return}
         if(backlog.size>=32){RideRuntime.lostBatches++;RideRuntime.storageFailed=true;try{store.event(s.id,"buffer_overflow","One delivered batch could not be retained")}catch(e:Exception){fail(e)};return}
         backlog.add(Batch(s.id,s.interval,result.locations.map{Location(it)},at));RideRuntime.pendingBatches=backlog.size
@@ -101,14 +132,17 @@ class RideService:Service() {
       .setMinUpdateDistanceMeters(0f).setMaxUpdateDelayMillis(0L).build()
     try {
       Tasks.await(client.requestLocationUpdates(request,cb,RideRuntime.worker.looper),10,TimeUnit.SECONDS)
-      RideRuntime.registered=true;RideRuntime.startedElapsed=SystemClock.elapsedRealtime();RideRuntime.lastFixElapsed=0;RideRuntime.lastFixAt=0
-      store.event(s.id,"request_registered","interval="+s.interval)
+      RideRuntime.registered=true
+      RideRuntime.requestRegisteredElapsed=SystemClock.elapsedRealtime()
+      RideRuntime.lastCallbackElapsed=0L;RideRuntime.lastCallbackAt=0L
+      availability="unknown";RideRuntime.providerAvailable=false
+      store.event(s.id,"request_registered","interval="+s.interval+" lastAcceptedFixPreserved="+(RideRuntime.lastFixElapsed>0))
     }catch(e:Exception){RideRuntime.registered=false;throw e} // Retain callback so retry removes an uncertain request first.
   }
   private fun detach(){
     val cb=callback?:return
     Tasks.await(client.removeLocationUpdates(cb),10,TimeUnit.SECONDS)
-    generation++;callback=null;requestRide=null;RideRuntime.registered=false
+    generation++;callback=null;requestRide=null;RideRuntime.registered=false;RideRuntime.requestRegisteredElapsed=0L
     store.event(store.latest()?.id,"request_removed")
   }
   private fun flush(){
@@ -140,6 +174,7 @@ class RideService:Service() {
         if(locked!=lastLocked){store.event(store.latest()?.id,if(locked==true)"screen_locked" else "screen_unlocked");lastLocked=locked}
         val enabled=(getSystemService(LocationManager::class.java)?.isLocationEnabled == true)
         if(!enabled)RideRuntime.providerAvailable=false
+        store.current()?.let{watchSubscription(it,enabled)}
         val json=org.json.JSONObject(RideRuntime.snapshot(this@RideService,null))
         val health=if(!enabled&&json.optJSONObject("session")?.optString("state")=="ACTIVE")"GPS_UNAVAILABLE" else json.getString("health")
         if(health!=lastHealth){store.event(store.latest()?.id,"health",health);lastHealth=health}
@@ -151,7 +186,7 @@ class RideService:Service() {
     main.postDelayed(this,5000)
   }}
   override fun onDestroy(){
-    RideRuntime.running=false;RideRuntime.registered=false;main.removeCallbacks(healthTick)
+    RideRuntime.running=false;RideRuntime.registered=false;RideRuntime.requestRegisteredElapsed=0L;main.removeCallbacks(healthTick)
     RideRuntime.worker.post{try{detach();store.event(store.latest()?.id,"service_destroyed")}catch(e:Exception){fail(e)}}
     super.onDestroy()
   }
